@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finbridge - Multi-Loan EMI & Amortization Split Master-Calculator</title>
+    
+    <!-- Google Fonts: Poppins (Clean, Premium Geometric Sans-Serif) -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Material+Icons+Outlined&family=Material+Icons&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        syne: ['Poppins', 'sans-serif'],
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            primary: 'var(--color-brand-primary)',
+                            secondary: 'var(--color-brand-secondary)',
+                            accent: 'var(--color-brand-accent)',
+                            dark: 'var(--color-brand-dark)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        :root {
+            /* ===============================================================
+               🎨 FINBRIDGE BRAND COLOR SYSTEM (INTEGRATED)
+               =============================================================== */
+            --color-brand-primary: #022B26;   /* Primary Brand Color - Deep Forest Green */
+            --color-brand-secondary: #D9B661; /* Secondary Accent Color - Warm Gold */
+            --color-brand-accent: #E8CF90;    /* Light Highlight Color - Soft Gold Cream */
+            --color-brand-dark: #011412;      /* Deep Base Background */
+
+            /* Repayment-Specific Color Mappings */
+            --color-principal: #022B26;       /* Deep Forest Green (Equity/Equity Build) */
+            --color-interest: #D9B661;        /* Warm Gold (Cost of Borrowing) */
+            --color-balance: #475569;         /* Slate (Outstanding Liability) */
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .font-syne {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .bg-principal { background-color: var(--color-principal); }
+        .bg-interest { background-color: var(--color-interest); }
+        .bg-balance { background-color: var(--color-balance); }
+        .text-principal { color: var(--color-principal); }
+        .text-interest { color: var(--color-interest); }
+        .text-balance { color: var(--color-balance); }
+        .border-balance { border-color: var(--color-balance); }
+        .text-brand-secondary { color: var(--color-brand-secondary); }
+        .bg-brand-secondary { background-color: var(--color-brand-secondary); }
+        .bg-brand-primary { background-color: var(--color-brand-primary); }
+
+        /* Smooth Slider Custom Track styles */
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            margin-top: -5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between">
+
+<!-- Header section -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <img src="FinBridge Logo-01.png" alt="FinBridge by Acharya" class="h-14 w-auto object-contain py-1.5" onerror="this.onerror=null; this.src='https://placehold.co/150x150/022B26/D9B661?text=FB';">
+        </div>
+        <span class="text-xs bg-brand-primary/10 text-brand-primary font-bold border border-brand-secondary/30 px-3 py-1.5 rounded-full flex items-center gap-1 font-syne">
+            <span class="h-2 w-2 rounded-full bg-brand-secondary animate-pulse"></span> Dynamic Amortization Suite
+        </span>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow space-y-6">
+    
+    <!-- Workspace Title Section -->
+    <div class="text-center sm:text-left space-y-1">
+        <h2 class="text-2xl font-extrabold text-brand-primary font-syne">Check Your EMI Split</h2>
+        <p class="text-xs text-slate-500 font-medium">Instantly analyze how your monthly payments are divided between equity building and bank borrowing cost.</p>
+    </div>
+
+    <!-- Loan Type Preset Tabs -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 text-center sm:text-left font-syne">Select Loan Class</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2" id="preset-selector">
+            <!-- Populated via JS -->
+        </div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Side Controls -->
+        <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-6">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 font-syne">
+                        <span class="material-icons text-brand-primary text-sm">tune</span> Fine-Tune Loan
+                    </h3>
+                    <span id="loan-badge" class="text-[10px] uppercase font-bold bg-brand-primary/10 text-brand-primary border border-brand-secondary/30 px-2 py-0.5 rounded-md font-syne">
+                        Custom
+                    </span>
+                </div>
+
+                <!-- Control: Loan Amount -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider font-syne">Loan Principal (₹)</label>
+                        <input type="number" id="input-amount" oninput="syncInputs('amount')" class="w-32 text-right px-2 py-1 text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-secondary focus:outline-none font-syne">
+                    </div>
+                    <input type="range" id="slider-amount" oninput="syncSliders('amount')" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-brand-primary">
+                    <span class="text-[11px] text-slate-400 block font-medium" id="amount-words">—</span>
+                </div>
+
+                <!-- Control: Interest Rate -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider font-syne">Interest Rate (% p.a.)</label>
+                        <input type="number" id="input-rate" step="0.05" oninput="syncInputs('rate')" class="w-20 text-right px-2 py-1 text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-secondary focus:outline-none font-syne">
+                    </div>
+                    <input type="range" id="slider-rate" step="0.05" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-brand-primary" oninput="syncSliders('rate')">
+                </div>
+
+                <!-- Control: Tenure -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider font-syne">Tenure</label>
+                        <!-- Tenure Unit Switcher -->
+                        <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                            <button onclick="setTenureUnit('years')" id="btn-unit-years" class="px-2 py-0.5 text-[10px] font-bold rounded-md transition-all font-syne">Years</button>
+                            <button onclick="setTenureUnit('months')" id="btn-unit-months" class="px-2 py-0.5 text-[10px] font-bold rounded-md transition-all font-syne">Months</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="range" id="slider-tenure" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-brand-primary" oninput="syncSliders('tenure')">
+                        <input type="number" id="input-tenure" oninput="syncInputs('tenure')" class="w-16 text-right px-2 py-1 text-sm font-bold text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-secondary focus:outline-none font-syne">
+                    </div>
+                </div>
+
+                <!-- Calendar Setup -->
+                <div class="pt-4 border-t border-slate-100 space-y-3">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider font-syne">Repayment Start Period</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <select id="start-month" onchange="updateStartPeriod()" class="w-full text-xs font-bold text-slate-700 border border-slate-300 rounded-lg p-2 bg-white focus:ring-2 focus:ring-brand-secondary focus:outline-none font-syne">
+                                <option value="0">January</option>
+                                <option value="1">February</option>
+                                <option value="2">March</option>
+                                <option value="3">April</option>
+                                <option value="4">May</option>
+                                <option value="5">June</option>
+                                <option value="6" selected>July</option>
+                                <option value="7">August</option>
+                                <option value="8">September</option>
+                                <option value="9">October</option>
+                                <option value="10">November</option>
+                                <option value="11">December</option>
+                            </select>
+                        </div>
+                        <div>
+                            <input type="number" id="start-year" value="2026" min="1990" max="2100" onchange="updateStartPeriod()" class="w-full text-xs font-bold text-slate-700 border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-brand-secondary focus:outline-none font-syne">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer-brand detail inside controls -->
+            <div class="pt-4 border-t border-slate-100 text-[10px] text-slate-400 text-center leading-relaxed font-medium">
+                Calculations based on standard reducing balance method with Monthly rest intervals.
+            </div>
+        </div>
+
+        <!-- Right Side Visualization and Table Output -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- Core Dashboard Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- KPI: Monthly EMI -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider font-syne">Monthly Installment</p>
+                        <h4 class="text-2xl font-black mt-2 text-brand-primary font-syne" id="metric-emi">₹0</h4>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-3 font-semibold uppercase tracking-wider flex items-center gap-1 font-syne">
+                        <span class="material-icons text-brand-secondary text-xs">calendar_today</span> Monthly Outflow
+                    </p>
+                </div>
+                <!-- KPI: Total Interest Payable -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider font-syne">Total Interest Payable</p>
+                        <h4 class="text-2xl font-black mt-2 text-interest font-syne" id="metric-interest">₹0</h4>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-3 font-semibold uppercase tracking-wider flex items-center gap-1 font-syne">
+                        <span class="material-icons text-brand-secondary text-xs">percent</span> Cost of Borrowing
+                    </p>
+                </div>
+                <!-- KPI: Overall Outlay -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider font-syne">Total Outlay (Principal + Int.)</p>
+                        <h4 class="text-2xl font-black mt-2 text-brand-primary font-syne" id="metric-outlay">₹0</h4>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-3 font-semibold uppercase tracking-wider flex items-center gap-1 font-syne">
+                        <span class="material-icons text-slate-400 text-xs">savings</span> Total Capital Value
+                    </p>
+                </div>
+            </div>
+
+            <!-- Visualizer: Interest vs Principal Seesaw Grid -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 font-syne">Yearly "Seesaw" Split Visualizer</h3>
+                        <p class="text-[11px] text-slate-500">Compare the shifting ratios of Interest paid versus Equity built as your tenure progresses.</p>
+                    </div>
+                    <div class="flex gap-4 text-[10px] font-extrabold uppercase tracking-wider font-syne">
+                        <div class="flex items-center gap-1.5">
+                            <span class="h-3 w-3 rounded-md bg-principal inline-block"></span>
+                            <span>Principal (Equity Built)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="h-3 w-3 rounded-md bg-interest inline-block"></span>
+                            <span>Interest (Bank Share)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphical Column Bars Grid -->
+                <div id="seesaw-graphic-grid" class="flex items-end justify-between gap-1.5 pt-6 pb-2 select-none overflow-x-auto min-h-[220px] custom-scrollbar">
+                    <!-- Dynamic column bars injected here -->
+                </div>
+                <p class="text-center text-[10px] text-slate-400 italic font-syne">
+                    Hover over any column to reveal the exact split percentages for that particular calendar year.
+                </p>
+            </div>
+
+            <!-- Dynamic Amortization Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 font-syne">Calculated Amortization Calendar</h3>
+                        <p class="text-[11px] text-slate-400">Click on any calendar year row to inspect the internal month-by-month repayment split.</p>
+                    </div>
+                    <button onclick="downloadCSV()" class="text-xs bg-white text-slate-700 hover:text-slate-950 font-bold py-1.5 px-3 border border-slate-300 rounded-xl shadow-sm hover:shadow flex items-center gap-1.5 transition-all font-syne">
+                        <span class="material-icons-outlined text-xs">download</span> Export CSV
+                    </button>
+                </div>
+
+                <!-- Amortization Table -->
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs">
+                        <thead class="bg-slate-50/75">
+                            <tr>
+                                <th class="w-12"></th> <!-- Expand Indicator Arrow -->
+                                <th class="px-6 py-3.5 text-left font-bold text-slate-500 uppercase tracking-widest font-syne">Year</th>
+                                <th class="px-6 py-3.5 text-right font-bold text-principal uppercase tracking-widest font-syne">Principal Paid</th>
+                                <th class="px-6 py-3.5 text-right font-bold text-interest uppercase tracking-widest font-syne">Interest Paid</th>
+                                <th class="px-6 py-3.5 text-right font-bold text-slate-800 uppercase tracking-widest font-syne">Total Repaid</th>
+                                <th class="px-6 py-3.5 text-right font-bold text-balance uppercase tracking-widest font-syne">Outstanding Balance</th>
+                                <th class="px-6 py-3.5 text-right font-bold text-slate-500 uppercase tracking-widest font-syne font-syne">Equity Build</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-tbody" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                            <!-- Injected dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="bg-white border-t border-slate-200 py-6 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-400 space-y-1">
+        <p class="font-bold text-slate-600 font-syne">© 2026 Finbridge by Acharya. All rights reserved.</p>
+        <p>This debt engine performs exact mathematical compounding based on monthly rests. Verified safe across standard Indian and international lending schemas.</p>
+    </div>
+</footer>
+
+<script>
+    // Presets for the 6 fundamental loan types
+    const presets = {
+        home: {
+            label: "Home Loan",
+            icon: "home",
+            minAmount: 1000000,
+            maxAmount: 100000000,
+            defaultAmount: 5000000,
+            stepAmount: 100000,
+            minRate: 6.00,
+            maxRate: 18.00,
+            defaultRate: 9.00,
+            stepRate: 0.05,
+            minTenureY: 5,
+            maxTenureY: 30,
+            defaultTenureY: 20
+        },
+        lap: {
+            label: "LAP Loan",
+            icon: "home_work",
+            minAmount: 500000,
+            maxAmount: 50000000,
+            defaultAmount: 3000000,
+            stepAmount: 100000,
+            minRate: 8.50,
+            maxRate: 18.00,
+            defaultRate: 10.50,
+            stepRate: 0.05,
+            minTenureY: 2,
+            maxTenureY: 15,
+            defaultTenureY: 10
+        },
+        personal: {
+            label: "Personal Loan",
+            icon: "person",
+            minAmount: 50000,
+            maxAmount: 2500000,
+            defaultAmount: 500000,
+            stepAmount: 10000,
+            minRate: 10.00,
+            maxRate: 24.00,
+            defaultRate: 12.50,
+            stepRate: 0.1,
+            minTenureY: 1,
+            maxTenureY: 7,
+            defaultTenureY: 5
+        },
+        car: {
+            label: "Car Loan",
+            icon: "directions_car",
+            minAmount: 100000,
+            maxAmount: 10000000,
+            defaultAmount: 1000000,
+            stepAmount: 25000,
+            minRate: 7.00,
+            maxRate: 15.00,
+            defaultRate: 8.50,
+            stepRate: 0.05,
+            minTenureY: 1,
+            maxTenureY: 7,
+            defaultTenureY: 7
+        },
+        education: {
+            label: "Education Loan",
+            icon: "school",
+            minAmount: 100000,
+            maxAmount: 15000000,
+            defaultAmount: 2000000,
+            stepAmount: 50000,
+            minRate: 8.00,
+            maxRate: 16.00,
+            defaultRate: 10.00,
+            stepRate: 0.05,
+            minTenureY: 3,
+            maxTenureY: 15,
+            defaultTenureY: 10
+        },
+        business: {
+            label: "Business Loan",
+            icon: "business_center",
+            minAmount: 200000,
+            maxAmount: 50000000,
+            defaultAmount: 3000000,
+            stepAmount: 50000,
+            minRate: 11.00,
+            maxRate: 22.00,
+            defaultRate: 15.00,
+            stepRate: 0.1,
+            minTenureY: 1,
+            maxTenureY: 10,
+            defaultTenureY: 5
+        }
+    };
+
+    let currentPreset = 'home';
+    let state = {
+        amount: 5000000,
+        rate: 9.00,
+        tenure: 20, // Value depends on selected unit
+        tenureUnit: 'years', // 'years' or 'months'
+        startMonth: 6, // default July
+        startYear: 2026,
+        schedule: [],
+        expandedYears: {}
+    };
+
+    // Indian Currency Formatter Helper (Lakhs/Crores split support)
+    const formatCurrency = (num) => {
+        return "₹" + Math.round(num).toLocaleString('en-IN');
+    };
+
+    // Detailed Decimal Formatter for monthly rows
+    const formatCurrencyDecimal = (num) => {
+        return "₹" + parseFloat(num.toFixed(2)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    // Number to Indian Words Converter for visual alignment
+    const convertNumberToWords = (num) => {
+        if (num < 100000) return num.toLocaleString('en-IN') + " Rupees";
+        let lakhs = num / 100000;
+        if (lakhs >= 100) {
+            let crores = lakhs / 100;
+            return crores.toFixed(2).replace(/\.00$/, '') + " Crore Rupees";
+        }
+        return lakhs.toFixed(2).replace(/\.00$/, '') + " Lakh Rupees";
+    };
+
+    // Build the dynamic Selector Grid UI
+    const buildPresetUI = () => {
+        const container = document.getElementById('preset-selector');
+        container.innerHTML = '';
+
+        Object.keys(presets).forEach((key) => {
+            const p = presets[key];
+            const isActive = currentPreset === key;
+            const btn = document.createElement('button');
+            btn.className = `flex flex-col items-center gap-2 p-3 rounded-xl border text-center transition-all ${
+                isActive 
+                ? 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-secondary/20' 
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+            }`;
+            btn.onclick = () => selectPreset(key);
+            btn.innerHTML = `
+                <span class="material-icons text-xl ${isActive ? 'text-brand-accent' : 'text-slate-400'}">${p.icon}</span>
+                <span class="text-xs font-bold leading-none font-syne">${p.label}</span>
+            `;
+            container.appendChild(btn);
+        });
+    };
+
+    // Update controls and state ranges for selected Preset type
+    const selectPreset = (key) => {
+        currentPreset = key;
+        const p = presets[key];
+
+        // Reset state values to defaults of selected type
+        state.amount = p.defaultAmount;
+        state.rate = p.defaultRate;
+        state.tenureUnit = 'years';
+        state.tenure = p.defaultTenureY;
+
+        // Apply sliders limits & default steps
+        document.getElementById('slider-amount').min = p.minAmount;
+        document.getElementById('slider-amount').max = p.maxAmount;
+        document.getElementById('slider-amount').step = p.stepAmount;
+        document.getElementById('slider-amount').value = p.defaultAmount;
+
+        document.getElementById('slider-rate').min = p.minRate;
+        document.getElementById('slider-rate').max = p.maxRate;
+        document.getElementById('slider-rate').step = p.stepRate;
+        document.getElementById('slider-rate').value = p.defaultRate;
+
+        updateTenureSlidersRange();
+        updateFormInputs();
+        buildPresetUI();
+        calculateAll();
+    };
+
+    // Ensure state inputs show the correct values inside the HTML DOM
+    const updateFormInputs = () => {
+        document.getElementById('input-amount').value = state.amount;
+        document.getElementById('input-rate').value = state.rate.toFixed(2);
+        document.getElementById('input-tenure').value = state.tenure;
+
+        document.getElementById('slider-amount').value = state.amount;
+        document.getElementById('slider-rate').value = state.rate;
+        document.getElementById('slider-tenure').value = state.tenure;
+
+        document.getElementById('loan-badge').innerText = presets[currentPreset].label;
+
+        // Active state of unit buttons
+        const isYears = state.tenureUnit === 'years';
+        document.getElementById('btn-unit-years').className = `px-2 py-0.5 text-[10px] font-bold rounded-md transition-all ${isYears ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
+        document.getElementById('btn-unit-months').className = `px-2 py-0.5 text-[10px] font-bold rounded-md transition-all ${!isYears ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
+    };
+
+    // Update tenure values when toggle switcher is pressed
+    const setTenureUnit = (unit) => {
+        if (state.tenureUnit === unit) return;
+        state.tenureUnit = unit;
+        
+        const p = presets[currentPreset];
+        if (unit === 'years') {
+            state.tenure = Math.round(state.tenure / 12);
+            if (state.tenure < p.minTenureY) state.tenure = p.minTenureY;
+            if (state.tenure > p.maxTenureY) state.tenure = p.maxTenureY;
+        } else {
+            state.tenure = state.tenure * 12;
+        }
+        
+        updateTenureSlidersRange();
+        updateFormInputs();
+        calculateAll();
+    };
+
+    // Change constraints on the tenure slider according to the chosen unit
+    const updateTenureSlidersRange = () => {
+        const p = presets[currentPreset];
+        const slider = document.getElementById('slider-tenure');
+        
+        if (state.tenureUnit === 'years') {
+            slider.min = p.minTenureY;
+            slider.max = p.maxTenureY;
+            slider.step = 1;
+        } else {
+            slider.min = p.minTenureY * 12;
+            slider.max = p.maxTenureY * 12;
+            slider.step = 1;
+        }
+    };
+
+    // Sync Sliders values with internal calculator inputs
+    const syncSliders = (param) => {
+        if (param === 'amount') {
+            state.amount = parseFloat(document.getElementById('slider-amount').value);
+        } else if (param === 'rate') {
+            state.rate = parseFloat(document.getElementById('slider-rate').value);
+        } else if (param === 'tenure') {
+            state.tenure = parseInt(document.getElementById('slider-tenure').value);
+        }
+        updateFormInputs();
+        calculateAll();
+    };
+
+    // Sync input box changes back into slider handles
+    const syncInputs = (param) => {
+        const p = presets[currentPreset];
+        if (param === 'amount') {
+            let val = parseFloat(document.getElementById('input-amount').value) || 0;
+            state.amount = Math.min(Math.max(val, p.minAmount), p.maxAmount);
+        } else if (param === 'rate') {
+            let val = parseFloat(document.getElementById('input-rate').value) || 0;
+            state.rate = Math.min(Math.max(val, p.minRate), p.maxRate);
+        } else if (param === 'tenure') {
+            let val = parseInt(document.getElementById('input-tenure').value) || 0;
+            const maxT = state.tenureUnit === 'years' ? p.maxTenureY : p.maxTenureY * 12;
+            const minT = state.tenureUnit === 'years' ? p.minTenureY : p.minTenureY * 12;
+            state.tenure = Math.min(Math.max(val, minT), maxT);
+        }
+        updateFormInputs();
+        calculateAll();
+    };
+
+    const updateStartPeriod = () => {
+        state.startMonth = parseInt(document.getElementById('start-month').value);
+        state.startYear = parseInt(document.getElementById('start-year').value) || 2026;
+        calculateAll();
+    };
+
+    // Core Compounding Engine & Calendar Allocation Model
+    const calculateAll = () => {
+        document.getElementById('amount-words').innerText = convertNumberToWords(state.amount);
+
+        const P = state.amount;
+        const totalMonths = state.tenureUnit === 'years' ? state.tenure * 12 : state.tenure;
+        const monthlyRate = (state.rate / 100) / 12;
+
+        // Amortization EMI computation: P * r * (1+r)^n / ((1+r)^n - 1)
+        let emi = 0;
+        if (monthlyRate === 0) {
+            emi = P / totalMonths;
+        } else {
+            emi = (P * monthlyRate * Math.pow(1 + monthlyRate, totalMonths)) / (Math.pow(1 + monthlyRate, totalMonths) - 1);
+        }
+
+        let currentBalance = P;
+        let monthsList = [];
+        
+        let activeMonthIdx = state.startMonth;
+        let activeYear = state.startYear;
+
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+        for (let m = 1; m <= totalMonths; m++) {
+            const interest = currentBalance * monthlyRate;
+            let principal = emi - interest;
+
+            if (currentBalance < principal || m === totalMonths) {
+                principal = currentBalance;
+            }
+
+            const totalRepayment = principal + interest;
+            const endingBalance = currentBalance - principal;
+
+            monthsList.push({
+                index: m,
+                monthName: monthNames[activeMonthIdx],
+                year: activeYear,
+                principalPaid: principal,
+                interestPaid: interest,
+                totalPaid: totalRepayment,
+                balance: endingBalance
+            });
+
+            currentBalance = endingBalance;
+            activeMonthIdx++;
+            if (activeMonthIdx > 11) {
+                activeMonthIdx = 0;
+                activeYear++;
+            }
+        }
+
+        // Aggregate Month-By-Month arrays into Calendar Years
+        let yearlyBuckets = {};
+        monthsList.forEach(m => {
+            const yr = m.year;
+            if (!yearlyBuckets[yr]) {
+                yearlyBuckets[yr] = {
+                    year: yr,
+                    principalSum: 0,
+                    interestSum: 0,
+                    totalSum: 0,
+                    closingBalance: 0,
+                    months: []
+                };
+            }
+            yearlyBuckets[yr].principalSum += m.principalPaid;
+            yearlyBuckets[yr].interestSum += m.interestPaid;
+            yearlyBuckets[yr].totalSum += m.totalPaid;
+            yearlyBuckets[yr].closingBalance = m.balance;
+            yearlyBuckets[yr].months.push(m);
+        });
+
+        // Map calendar buckets back into structured layout arrays
+        let structuredSchedule = Object.keys(yearlyBuckets).map(yrKey => {
+            const bucket = yearlyBuckets[yrKey];
+            const equityBuiltPct = ((P - bucket.closingBalance) / P) * 100;
+            return {
+                year: parseInt(yrKey),
+                principal: bucket.principalSum,
+                interest: bucket.interestSum,
+                total: bucket.totalSum,
+                balance: bucket.closingBalance,
+                equityPct: equityBuiltPct.toFixed(2) + "%",
+                months: bucket.months
+            };
+        });
+
+        state.schedule = structuredSchedule;
+
+        // Totals KPI calculation
+        const overallPayable = emi * totalMonths;
+        const totalInterestValue = overallPayable - P;
+
+        // Render Summary
+        document.getElementById('metric-emi').innerText = formatCurrency(emi);
+        document.getElementById('metric-interest').innerText = formatCurrency(totalInterestValue);
+        document.getElementById('metric-outlay').innerText = formatCurrency(overallPayable);
+
+        renderAmortizationVisuals();
+    };
+
+    // Expand accordion inside table
+    const toggleCalendarYear = (yr) => {
+        state.expandedYears[yr] = !state.expandedYears[yr];
+        renderAmortizationVisuals();
+    };
+
+    // Dynamic Visual Renderer (Seesaw Chart and Table Generator)
+    const renderAmortizationVisuals = () => {
+        const visualGrid = document.getElementById('seesaw-graphic-grid');
+        visualGrid.innerHTML = '';
+
+        const data = state.schedule;
+        
+        // Handle density limit for long tenures (e.g., skip intermediate years in columns)
+        let step = 1;
+        if (data.length > 15) step = 2;
+
+        for (let i = 0; i < data.length; i += step) {
+            const row = data[i];
+            const totalOutlay = row.principal + row.interest;
+            const principalPct = ((row.principal / totalOutlay) * 100).toFixed(1);
+            const interestPct = ((row.interest / totalOutlay) * 100).toFixed(1);
+
+            const colCol = document.createElement('div');
+            colCol.className = "flex flex-col items-center gap-2 group min-w-[34px] flex-1 max-w-[60px]";
+
+            colCol.innerHTML = `
+                <div class="h-44 w-full bg-slate-100 rounded-lg overflow-hidden flex flex-col justify-end relative shadow-inner">
+                    <!-- Interest Split Portion -->
+                    <div class="w-full bg-interest transition-all duration-300 hover:opacity-85" style="height: ${interestPct}%"></div>
+                    <!-- Principal Split Portion -->
+                    <div class="w-full bg-principal transition-all duration-300 hover:opacity-85" style="height: ${principalPct}%"></div>
+                    <!-- Hover Tooltip Box -->
+                    <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-slate-950 text-white text-[10px] rounded p-2.5 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-20 shadow-xl whitespace-nowrap leading-relaxed font-sans">
+                        <span class="font-bold text-slate-300 block border-b border-slate-800 pb-1 mb-1 text-center font-syne">Calendar ${row.year}</span>
+                        <span class="font-extrabold text-white">Equity Built: ${principalPct}%</span><br>
+                        <span class="font-extrabold text-[#D9B661]">Interest Cost: ${interestPct}%</span><br>
+                        <span class="font-semibold text-slate-400">Annual EMIs: ${formatCurrency(totalOutlay)}</span>
+                    </div>
+                </div>
+                <span class="text-[10px] font-bold text-slate-500 font-syne">${row.year}</span>
+            `;
+            visualGrid.appendChild(colCol);
+        }
+
+        // Render Expandable table lines
+        const tbody = document.getElementById('schedule-tbody');
+        tbody.innerHTML = '';
+
+        data.forEach(row => {
+            const isExpanded = !!state.expandedYears[row.year];
+            
+            const tr = document.createElement('tr');
+            tr.className = isExpanded ? "bg-slate-50/80 transition-all font-semibold" : "bg-white hover:bg-slate-50/50 transition-all";
+            
+            tr.innerHTML = `
+                <td class="px-3 py-3 text-center cursor-pointer text-slate-400 hover:text-slate-700" onclick="toggleCalendarYear(${row.year})">
+                    <span class="material-icons text-sm transition-transform duration-200 inline-block ${isExpanded ? 'rotate-90 text-brand-secondary' : ''}">
+                        chevron_right
+                    </span>
+                </td>
+                <td class="px-6 py-3 font-bold text-slate-900 cursor-pointer font-syne" onclick="toggleCalendarYear(${row.year})">${row.year}</td>
+                <td class="px-6 py-3 text-right text-brand-primary font-bold">${formatCurrency(row.principal)}</td>
+                <td class="px-6 py-3 text-right text-interest font-bold">${formatCurrency(row.interest)}</td>
+                <td class="px-6 py-3 text-right font-extrabold text-slate-800">${formatCurrency(row.total)}</td>
+                <td class="px-6 py-3 text-right text-balance font-black">${formatCurrency(row.balance)}</td>
+                <td class="px-6 py-3 text-right font-extrabold text-brand-secondary">${row.equityPct}</td>
+            `;
+            tbody.appendChild(tr);
+
+            // Month expand block details
+            if (isExpanded) {
+                row.months.forEach(m => {
+                    const monthTr = document.createElement('tr');
+                    monthTr.className = "bg-slate-50/40 text-[11px] text-slate-600 border-l-4 border-brand-secondary font-medium";
+                    monthTr.innerHTML = `
+                        <td class="px-3 py-2"></td>
+                        <td class="px-8 py-2 text-slate-500 font-syne">${m.monthName} ${m.year}</td>
+                        <td class="px-6 py-2 text-right text-[#022B26] font-semibold">${formatCurrencyDecimal(m.principalPaid)}</td>
+                        <td class="px-6 py-2 text-right text-amber-600">${formatCurrencyDecimal(m.interestPaid)}</td>
+                        <td class="px-6 py-2 text-right text-slate-700">${formatCurrencyDecimal(m.totalPaid)}</td>
+                        <td class="px-6 py-2 text-right text-pink-700 font-bold">${formatCurrencyDecimal(m.balance)}</td>
+                        <td class="px-6 py-2 text-right text-slate-400">—</td>
+                    `;
+                    tbody.appendChild(monthTr);
+                });
+            }
+        });
+    };
+
+    // Dynamic export handler for Amortization Calendars
+    const downloadCSV = () => {
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Year,Principal Repayment (A),Interest Paid (B),Annual Installment (A+B),Outstanding Balance,Loan Equity Built %\n";
+
+        state.schedule.forEach(row => {
+            csvContent += `${row.year},${Math.round(row.principal)},${Math.round(row.interest)},${Math.round(row.total)},${Math.round(row.balance)},${row.equityPct}\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `Finbridge_Overall_Amortization_${presets[currentPreset].label.replace(/\s+/g, '_')}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    // Window Launch Loop initialization
+    window.onload = () => {
+        selectPreset('home');
+    };
+</script>
+</body>
+</html>
